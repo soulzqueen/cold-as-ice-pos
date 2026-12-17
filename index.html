@@ -190,6 +190,41 @@
             </div>
           </div>
 
+          <!-- ปุ่มชำระเงิน (เงินสด / สแกน QR โอน) -->
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button type="button" onclick="openCheckoutModal('cash')" class="py-3.5 px-3 rounded-2xl bg-espresso text-white font-bold text-sm hover:bg-espresso/90 transition shadow-sm flex items-center justify-center gap-2">
+              <i data-lucide="banknote" class="w-4 h-4 text-pastelCyan"></i> เงินสด
+            </button>
+            <button type="button" onclick="openCheckoutModal('qr')" class="py-3.5 px-3 rounded-2xl bg-warmOrange text-white font-bold text-sm hover:opacity-95 transition shadow-sm flex items-center justify-center gap-2">
+              <i data-lucide="qr-code" class="w-4 h-4"></i> สแกน QR โอน
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: ประวัติการขาย ==================== -->
+    <section id="tab-history" class="tab-panel hidden space-y-4">
+      <div class="bg-white p-4 sm:p-5 rounded-3xl shadow-sm border border-orange-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-bold text-lg flex items-center gap-2">
+            <i data-lucide="receipt" class="w-5 h-5 text-warmOrange"></i> ประวัติบิลขายทั้งหมด
+          </h2>
+          <p class="text-xs text-espresso/60">เลือกกรองตามวันที่ หรือล้างวันที่เพื่อดูบิลทั้งหมด</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="historyDateFilter" type="date" onchange="renderHistory()" class="px-3.5 py-2 rounded-xl bg-cream border border-orange-200 text-sm font-semibold focus:outline-none focus:border-warmOrange" />
+          <button type="button" onclick="document.getElementById('historyDateFilter').value=''; renderHistory();" class="px-3 py-2 rounded-xl bg-cream border border-orange-200 text-xs font-semibold hover:bg-orange-100 transition">
+            ดูทั้งหมด
+          </button>
+        </div>
+      </div>
+
+      <div id="historyListContainer" class="space-y-2.5">
+        <!-- สร้างรายการบิลขายด้วย JS -->
+      </div>
+    </section>
+
     <!-- ==================== TAB 3: คลังสินค้า & สูตร (แยกหน้าย่อยชัดเจน ไม่ต้องเลื่อนยาว) ==================== -->
     <section id="tab-inventory" class="tab-panel hidden space-y-4">
       <!-- แถบสลับหน้าย่อย: คลังวัตถุดิบ vs จัดการเมนู & สูตร -->

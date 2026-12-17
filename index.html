@@ -85,6 +85,13 @@
 
       <!-- Right Actions -->
       <div class="order-2 sm:order-3 flex items-center gap-2 shrink-0">
+        <button type="button" onclick="openPendingOrdersModal()" title="ออเดอร์จากจอลูกค้า" class="relative px-3 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs font-semibold text-amber-800 transition flex items-center gap-1">
+          <span>🛎️</span><span class="hidden sm:inline">ออเดอร์เข้า</span>
+          <span id="custOrderNotifBadge" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
+        <button type="button" onclick="openCustomerView()" title="เปิดดูหน้าจอฝั่งลูกค้า" class="px-3 py-1.5 rounded-full bg-pastelCyan/30 hover:bg-pastelCyan/50 border border-pastelCyan text-xs font-semibold text-pastelCyanDark transition flex items-center gap-1">
+          <span>👁️</span><span class="hidden sm:inline">จอลูกค้า</span>
+        </button>
         <span id="shopStatusBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">พร้อมขาย</span>
         <button type="button" onclick="toggleShopOpen()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-creamSoft border border-orange-100 text-xs font-semibold text-espresso hover:bg-orange-100 transition">
           <span id="shopToggleLabel" class="hidden sm:inline">เปิดร้าน</span>
@@ -143,7 +150,7 @@
                 <button type="button" onclick="clearCartMember()" title="ล้างสมาชิก" class="px-2 py-1.5 rounded-xl bg-white border border-sky-200 text-xs text-espressoSoft hover:bg-rose-50 hover:text-rose-600 shrink-0">✕</button>
               </div>
               <div id="cartMemberInfo" class="text-xs text-espressoSoft">
-                ทุก 35 บาท (เฉพาะเครื่องดื่ม) = 1 แต้ม • 10 แต้ม ฟรี 1 แก้ว (≤50.-)
+                ทุก 50 บาท/1 บิล = 1 แต้ม • 10 แต้ม ฟรี 1 แก้ว (≤50.-)
               </div>
             </div>
 
@@ -251,10 +258,13 @@
         <div class="bg-white p-4 sm:p-5 rounded-3xl shadow-sm border border-orange-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 class="font-bold text-lg text-espresso">คลังวัตถุดิบทั้งหมด (<span id="stockCountLabel">0</span> รายการ)</h2>
-            <p class="text-xs text-espressoSoft">กด "+รับเข้า" เพื่อเติมสต็อกพร้อมบันทึกรายการย่อย (จะถูกแยกส่งเข้าแท็บ "รายละเอียดซื้อของ" ในชีตให้อัตโนมัติ)</p>
+            <p class="text-xs text-espressoSoft">กด "+รับเข้า" เพื่อเติมสต็อกพร้อมบันทึกรายการย่อย หรือกด "นำเข้าจาก Sheets" เพื่อก๊อปวางรหัส SKU</p>
           </div>
           <div class="flex flex-wrap gap-2 shrink-0">
-            <input id="stockSearchInput" type="text" oninput="renderInventory()" placeholder="ค้นหาวัตถุดิบ..." class="px-3 py-2 rounded-2xl bg-cream border border-orange-200 text-sm focus:outline-none" />
+            <input id="stockSearchInput" type="text" oninput="renderInventory()" placeholder="ค้นหาวัตถุดิบ / SKU..." class="px-3 py-2 rounded-2xl bg-cream border border-orange-200 text-sm focus:outline-none" />
+            <button type="button" onclick="openImportStockModal()" class="px-4 py-2.5 rounded-2xl bg-emerald-600 text-white text-sm font-semibold shadow-sm hover:bg-emerald-700 transition">
+              📥 นำเข้าจาก Sheets
+            </button>
             <button type="button" onclick="openAddStockModal()" class="px-4 py-2.5 rounded-2xl bg-warmOrange text-white text-sm font-semibold shadow-sm hover:bg-warmOrangeDark transition">
               + เพิ่มวัตถุดิบใหม่
             </button>
@@ -405,7 +415,7 @@
           <div class="flex items-center justify-between">
             <div>
               <h2 class="font-bold text-base text-espresso">สมาชิกสะสมแต้ม</h2>
-              <p class="text-xs text-espressoSoft">35 บาท (เครื่องดื่ม) = 1 แต้ม • 10 แต้ม ฟรี 1 แก้ว (≤50.-)</p>
+              <p class="text-xs text-espressoSoft">50 บาท/1 บิล = 1 แต้ม • 10 แต้ม ฟรี 1 แก้ว (≤50.-)</p>
             </div>
             <button type="button" onclick="openAddMemberModal()" class="px-3.5 py-2 rounded-2xl bg-warmOrange text-white text-xs font-semibold">+ เพิ่มสมาชิก</button>
           </div>
@@ -457,23 +467,38 @@
             </div>
           </div>
 
-          <hr class="border-orange-100" />
+          <!-- Customer Order Link & QR Box -->
+          <div class="p-3.5 rounded-2xl bg-sky-50 border border-pastelCyan/70 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-bold text-sm text-espresso">📱 ลิงก์สั่งออเดอร์สำหรับลูกค้า (สแกนจากมือถือตัวเอง)</h3>
+              <span id="cloudOrderStatusBadge" class="text-[11px] text-espressoSoft">รอเชื่อมต่อ URL</span>
+            </div>
+            <p class="text-xs text-espressoSoft">ส่งลิงก์นี้หรือพิมพ์ป้าย QR วางหน้าร้าน ลูกค้าสแกนแล้วจะเจอหน้าสั่งเมนูอย่างเดียว (ไม่เห็นหลังบ้าน POS) และออเดอร์จะเด้งเข้าเครื่อง POS อัตโนมัติทุก 12 วินาทีค่ะ</p>
+            <div class="flex gap-1.5">
+              <input id="settingCustomerUrl" type="text" readonly placeholder="ใส่ Apps Script URL แล้วกดบันทึกลิงก์จะขึ้นที่นี่" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white border border-sky-200 text-xs focus:outline-none" />
+              <button type="button" onclick="copyCustomerUrl()" class="px-3 py-2 rounded-xl bg-espresso text-white text-xs font-semibold shrink-0">คัดลอก</button>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="openCustomerQrPosterModal()" class="px-3.5 py-2 rounded-xl bg-pastelCyanDark text-white text-xs font-semibold hover:bg-[#3d8590] transition">แสดง QR ให้ลูกค้าสแกน</button>
+              <button type="button" onclick="pollCloudOrders(true)" class="px-3.5 py-2 rounded-xl bg-white border border-sky-200 text-espresso text-xs font-semibold hover:bg-sky-100 transition">🔄 เช็กออเดอร์ออนไลน์ตอนนี้</button>
+            </div>
+          </div>
 
-          <!-- Static Store QR & Logo -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="space-y-2">
-              <div class="text-xs font-semibold text-espresso">รูปป้าย QR รับเงินร้าน</div>
-              <div id="settingQrPreview" class="h-28 rounded-2xl bg-cream border border-dashed border-orange-200 flex items-center justify-center text-xs text-espressoSoft overflow-hidden">ยังไม่ได้อัปโหลด</div>
-              <label class="inline-block px-3 py-1.5 rounded-xl bg-creamSoft border border-orange-200 text-xs font-medium cursor-pointer hover:bg-orange-100">
+          <!-- Logo & QR Settings -->
+          <div class="grid grid-cols-2 gap-3">
+            <div class="p-3 rounded-2xl bg-cream border border-orange-100 text-center space-y-2">
+              <div class="text-xs font-semibold text-espresso">ป้าย QR ร้าน</div>
+              <div id="settingQrPreview" class="h-24 rounded-xl bg-white border border-dashed border-orange-200 flex items-center justify-center overflow-hidden text-[11px] text-espressoSoft">ยังไม่มีรูป</div>
+              <label class="inline-block px-3 py-1 rounded-xl bg-espresso text-white text-[11px] font-semibold cursor-pointer">
                 อัปโหลด QR
                 <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'qrImage')" />
               </label>
             </div>
-            <div class="space-y-2">
-              <div class="text-xs font-semibold text-espresso">รูปโลโก้ร้าน</div>
-              <div id="settingLogoPreview" class="h-28 rounded-2xl bg-cream border border-dashed border-orange-200 flex items-center justify-center text-xs text-espressoSoft overflow-hidden">โลโก้เริ่มต้น</div>
-              <label class="inline-block px-3 py-1.5 rounded-xl bg-creamSoft border border-orange-200 text-xs font-medium cursor-pointer hover:bg-orange-100">
-                อัปโหลดโลโก้
+            <div class="p-3 rounded-2xl bg-cream border border-orange-100 text-center space-y-2">
+              <div class="text-xs font-semibold text-espresso">โลโก้ร้าน</div>
+              <div id="settingLogoPreview" class="h-24 rounded-xl bg-white border border-dashed border-orange-200 flex items-center justify-center overflow-hidden text-[11px] text-espressoSoft">โลโก้เริ่มต้น</div>
+              <label class="inline-block px-3 py-1 rounded-xl bg-espresso text-white text-[11px] font-semibold cursor-pointer">
+                เปลี่ยนโลโก้
                 <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'logoImage')" />
               </label>
             </div>
@@ -481,8 +506,9 @@
 
           <hr class="border-orange-100" />
 
-          <!-- Backup & Restore -->
+          <!-- Backup & Restore + Default 20 SKUs -->
           <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="confirmLoadDefaultSkus()" class="px-3.5 py-2 rounded-xl bg-amber-100 text-amber-900 border border-amber-200 text-xs font-semibold hover:bg-amber-200">โหลด 20 SKU ตั้งต้นเข้าร้าน</button>
             <button type="button" onclick="exportBackupJson()" class="px-3.5 py-2 rounded-xl bg-creamSoft border border-orange-200 text-xs font-semibold hover:bg-orange-100">สำรองข้อมูล (JSON)</button>
             <label class="px-3.5 py-2 rounded-xl bg-creamSoft border border-orange-200 text-xs font-semibold hover:bg-orange-100 cursor-pointer">
               กู้คืนข้อมูล
@@ -525,9 +551,96 @@
     <div id="modalBox" class="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 space-y-4"></div>
   </div>
 
+  <!-- Customer-Facing Screen Overlay -->
+  <div id="customerViewOverlay" class="fixed inset-0 z-40 hidden bg-cream overflow-y-auto flex flex-col">
+    <!-- Customer Header -->
+    <div class="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-orange-100 shadow-sm">
+      <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div id="custLogoWrap" class="w-11 h-11 rounded-2xl bg-cream border border-orange-200 flex items-center justify-center overflow-hidden shrink-0"></div>
+          <div class="leading-tight">
+            <div class="font-bold text-lg text-espresso tracking-tight">COLD AS ICE</div>
+            <div class="text-xs text-espressoSoft">เมนูกาแฟ &amp; เครื่องดื่มเย็นชา</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <span id="custShopStatus" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">เปิดรับออเดอร์</span>
+          <button id="custBackPosBtn" type="button" onclick="closeCustomerView()" class="px-3.5 py-1.5 rounded-full bg-creamSoft hover:bg-orange-100 border border-orange-200 text-xs font-semibold text-espresso transition">
+            ← กลับหน้า POS
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Customer Body -->
+    <div class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 space-y-5">
+      <!-- Closed Banner -->
+      <div id="custClosedBanner" class="hidden p-4 rounded-3xl bg-rose-50 border border-rose-200 text-center text-sm text-rose-700 font-semibold">
+        ขออภัยค่ะ ขณะนี้ร้านปิดรับออเดอร์ชั่วคราว สามารถเลือกดูเมนูไว้ก่อนได้นะคะ
+      </div>
+
+      <!-- Loyalty Promo Banner -->
+      <div class="p-4 rounded-3xl bg-gradient-to-r from-sky-50 to-orange-50 border border-orange-100 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="font-bold text-sm sm:text-base text-espresso">สะสมแต้มสุดคุ้ม 🧋</div>
+          <div class="text-xs text-espressoSoft">ทุก 50 บาท/1 บิล = 1 แต้ม • ครบ 10 แต้ม แลกฟรี 1 แก้ว (ราคาไม่เกิน 50.-)</div>
+        </div>
+        <span class="px-3 py-1 rounded-full bg-white/90 border border-orange-200 text-xs font-semibold text-warmOrange">กดเลือกเมนูเพื่อสั่งได้เลยค่ะ</span>
+      </div>
+
+      <!-- Visible Categories -->
+      <div id="custCategoryBar" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
+
+      <!-- Variant Filter -->
+      <div class="flex flex-wrap gap-2 items-center">
+        <button type="button" data-cvar="all" onclick="setCustomerVariant('all')" class="cvar-pill px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-warmOrange text-white shadow-sm transition">ทั้งหมด</button>
+        <button type="button" data-cvar="เย็น" onclick="setCustomerVariant('เย็น')" class="cvar-pill px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-white border border-orange-200 text-espresso hover:bg-orange-50 transition">เย็น</button>
+        <button type="button" data-cvar="ร้อน" onclick="setCustomerVariant('ร้อน')" class="cvar-pill px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-white border border-orange-200 text-espresso hover:bg-orange-50 transition">ร้อน</button>
+        <button type="button" data-cvar="ปั่น" onclick="setCustomerVariant('ปั่น')" class="cvar-pill px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-white border border-orange-200 text-espresso hover:bg-orange-50 transition">ปั่น</button>
+      </div>
+
+      <!-- Customer Menu Grid -->
+      <div id="custMenuGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5 pb-24"></div>
+    </div>
+
+    <!-- Customer Floating Cart Bar -->
+    <div id="custCartFab" class="hidden fixed bottom-5 inset-x-0 z-50 px-4 flex justify-center pointer-events-none">
+      <button type="button" onclick="openCustomerCartModal()" class="pointer-events-auto w-full max-w-md px-5 py-3.5 rounded-3xl bg-espresso hover:bg-espresso/90 text-white shadow-2xl flex items-center justify-between gap-3 transition active:scale-[0.98]">
+        <div class="flex items-center gap-2.5">
+          <span id="custCartFabCount" class="w-7 h-7 rounded-full bg-warmOrange text-white text-xs font-bold flex items-center justify-center">0</span>
+          <span class="font-semibold text-sm">ดูตะกร้าและสรุปยอด</span>
+        </div>
+        <span id="custCartFabTotal" class="font-bold text-lg">฿0</span>
+      </button>
+    </div>
+  </div>
+
   <script>
     const STORE_KEY = 'COLD_AS_ICE_POS_V2';
     const DEFAULT_MASCOT_LOGO = 'data:image/png;base64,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';
+
+    const DEFAULT_SKUS = [
+      { id: 'CF-01', name: 'CF-01 กาแฟเอสเพรสโซ่เบลนด์ (NL Coffee)', qty: 0, unit: 'g', min: 200, cost: 0.4850 },
+      { id: 'TE-01', name: 'TE-01 ชาแดงปรุงสำเร็จ (ตรามือ)', qty: 0, unit: 'g', min: 100, cost: 0.1750 },
+      { id: 'TE-02', name: 'TE-02 ชาปรุงสำเร็จ Extra Gold (ตรามือ)', qty: 0, unit: 'g', min: 100, cost: 0.2375 },
+      { id: 'PW-01', name: 'PW-01 ผง UJI Matcha (UJI Matcha)', qty: 0, unit: 'g', min: 20, cost: 3.3900 },
+      { id: 'ML-01', name: 'ML-01 นมข้นหวาน (ตรามะลิ)', qty: 0, unit: 'ml', min: 400, cost: 0.0675 },
+      { id: 'ML-02', name: 'ML-02 นมข้นจืด (TEAPOT)', qty: 0, unit: 'ml', min: 300, cost: 0.0580 },
+      { id: 'ML-03', name: 'ML-03 นมสด ฝาน้ำเงิน (MEJI)', qty: 0, unit: 'ml', min: 500, cost: 0.0499 },
+      { id: 'ML-04', name: 'ML-04 ครีมเทียม (Mister Save)', qty: 0, unit: 'g', min: 200, cost: 0.0750 },
+      { id: 'SW-01', name: 'SW-01 น้ำผึ้งเดือนห้า ขวดแก้ว (LKSY)', qty: 0, unit: 'ml', min: 200, cost: 0.0900 },
+      { id: 'SW-02', name: 'SW-02 น้ำเชื่อมถุง (มิตรผล)', qty: 0, unit: 'ml', min: 200, cost: 0.0563 },
+      { id: 'SR-01', name: 'SR-01 ช็อกโกแลตขวดท็อปปิ้ง (JUNIPER)', qty: 0, unit: 'ขวด', min: 1, cost: 85.0000 },
+      { id: 'SR-02', name: 'SR-02 คาราเมลขวดท็อปปิ้ง (JUNIPER)', qty: 0, unit: 'ขวด', min: 1, cost: 88.0000 },
+      { id: 'PK-01', name: 'PK-01 แก้ว20ออนซ์ ป.98 (KK Cup)', qty: 0, unit: 'p', min: 20, cost: 1.6000 },
+      { id: 'PK-02', name: 'PK-02 แก้ว16ออนซ์ ป.98 (KK Cup)', qty: 0, unit: 'p', min: 20, cost: 1.5000 },
+      { id: 'PK-03', name: 'PK-03 ฝาโดม ป.98 (FPC)', qty: 0, unit: 'p', min: 20, cost: 0.8000 },
+      { id: 'PK-04', name: 'PK-04 ถุงใส่แก้วน้ำ pe (16-32) (ตราปู)', qty: 0, unit: 'แพ็ก', min: 1, cost: 25.0000 },
+      { id: 'PK-05', name: 'PK-05 ถุงใส่แก้วน้ำ U22 (ตราปลา)', qty: 0, unit: 'p', min: 50, cost: 0.1250 },
+      { id: 'PK-06', name: 'PK-06 KNP หลอดงอห่อฟิล์มสีเขียว อมซ (ตราแมว)', qty: 0, unit: 'p', min: 50, cost: 0.1800 },
+      { id: 'PK-07', name: 'PK-07 KNP หลอดงอสีดำ (ตราแมว)', qty: 0, unit: 'p', min: 50, cost: 0.1400 },
+      { id: 'OT-01', name: 'OT-01 Soda (ร็อค เมาเท่น)', qty: 0, unit: 'ml', min: 325, cost: 0.0308 }
+    ];
 
     const SWEETNESS_LEVELS = [
       { id: '0', label: 'ไม่หวาน', syrupMult: 0 },
@@ -579,6 +692,7 @@
         ],
         sales: [],
         ledger: [],
+        customerOrders: [],
         settings: {
           gasUrl: '',
           qrImage: '',
@@ -591,6 +705,11 @@
     let state = loadState();
     let currentCategory = 'all';
     let currentVariant = 'all';
+    let custCategory = 'all';
+    let custVariant = 'all';
+    let custCart = [];
+    let isCustomerModeOnly = false;
+    let orderPollTimer = null;
     let cart = [];
     let activeMemberPhone = '';
     let redeemFreeApplied = false;
@@ -603,6 +722,7 @@
           if (!Array.isArray(parsed.categories) || parsed.categories.length === 0) {
             parsed.categories = getDefaultState().categories;
           }
+          if (!Array.isArray(parsed.customerOrders)) parsed.customerOrders = [];
           if (!parsed.settings) parsed.settings = getDefaultState().settings;
           return parsed;
         }
@@ -751,10 +871,14 @@
       wrap.innerHTML = cats.map(c => {
         const count = c.id === 'all' ? state.menu.length : state.menu.filter(m => m.categoryId === c.id).length;
         const active = currentCategory === c.id;
+        const hiddenFromCust = c.id !== 'all' && c.showOnCustomer === false;
         return `
           <button type="button" onclick="currentCategory='${esc(c.id)}'; renderCategories(); renderPosMenu();"
             class="shrink-0 px-4 py-2.5 rounded-2xl border text-left transition ${active ? 'bg-white border-warmOrange ring-2 ring-warmOrange/30 shadow-sm' : 'bg-white/80 border-orange-100 hover:bg-white'}">
-            <div class="font-bold text-sm text-espresso whitespace-nowrap">${esc(c.name)}</div>
+            <div class="font-bold text-sm text-espresso whitespace-nowrap flex items-center gap-1.5">
+              <span>${esc(c.name)}</span>
+              ${hiddenFromCust ? '<span title="ซ่อนจากจอลูกค้า" class="text-[10px] px-1.5 py-0.5 rounded-full bg-stone-200 text-stone-600 font-medium">ซ่อน</span>' : ''}
+            </div>
             <div class="text-[11px] text-espressoSoft">${count} เมนู</div>
           </button>
         `;
@@ -968,7 +1092,7 @@
       }
 
       const grandTotal = Math.max(0, rawTotal - discount);
-      const earnedPoints = Math.floor(Math.max(0, drinkTotal - discount) / 35);
+      const earnedPoints = Math.floor(grandTotal / 50);
       return { totalQty, rawTotal, discount, grandTotal, earnedPoints, hasEligibleFree: maxEligibleFree > 0 };
     }
 
@@ -988,7 +1112,7 @@
           <div class="flex gap-1">${dots}</div>
         `;
       } else {
-        memInfo.innerHTML = `ทุก 35 บาท (เฉพาะเครื่องดื่ม) = 1 แต้ม • 10 แต้ม ฟรี 1 แก้ว (≤50.-)`;
+        memInfo.innerHTML = `ทุก 50 บาท/1 บิล = 1 แต้ม • 10 แต้ม ฟรี 1 แก้ว (≤50.-)`;
       }
 
       const wrap = document.getElementById('cartItemsWrap');
@@ -1003,6 +1127,7 @@
                 ${c.sweetness ? esc(c.sweetness.label) : ''}
                 ${c.toppings.length ? ' • +' + c.toppings.map(t => esc(t.name)).join(', ') : ''}
               </div>
+              ${c.note ? `<div class="text-[11px] text-warmOrangeDark font-medium">หมายเหตุ: ${esc(c.note)}</div>` : ''}
               <div class="text-xs font-bold text-espresso mt-0.5">฿${c.unitPrice * c.qty}</div>
             </div>
             <div class="flex items-center gap-1 shrink-0">
@@ -1215,7 +1340,11 @@
     // ==================== TAB 3.1: INVENTORY ====================
     function renderInventory() {
       const keyword = (document.getElementById('stockSearchInput')?.value || '').trim().toLowerCase();
-      const filteredStock = (state.stock || []).filter(s => !keyword || (s.name || '').toLowerCase().includes(keyword));
+      const filteredStock = (state.stock || []).filter(s =>
+        !keyword ||
+        (s.name || '').toLowerCase().includes(keyword) ||
+        (s.id || '').toLowerCase().includes(keyword)
+      );
       const stockCountEl = document.getElementById('stockCountLabel');
       if (stockCountEl) stockCountEl.textContent = filteredStock.length;
 
@@ -1244,6 +1373,140 @@
       updateLowStockBadge();
     }
 
+    // ==================== IMPORT STOCK FROM SHEETS & 20 DEFAULT SKUs ====================
+    function parseImportStockRows(rawText) {
+      const lines = (rawText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+      for (const line of lines) {
+        const cols = line.split('\t').map(c => c.trim());
+        const code = cols[0] || '';
+        const name = cols[1] || '';
+        const brand = cols[2] || '';
+        const unit = cols[4] || 'หน่วย';
+        const packPrice = parseFloat((cols[5] || '').replace(/,/g, '')) || 0;
+        const packQty = parseFloat((cols[6] || '').replace(/,/g, '')) || 0;
+        let unitCost = parseFloat((cols[7] || '').replace(/,/g, '')) || 0;
+
+        if (!code && !name) continue;
+        if (code === 'รหัส' || name === 'ชื่อวัตถุดิบ') continue;
+
+        if (unitCost <= 0 && packPrice > 0 && packQty > 0) {
+          unitCost = Number((packPrice / packQty).toFixed(4));
+        }
+
+        const displayName = [code, name].filter(Boolean).join(' ') + (brand ? ` (${brand})` : '');
+        parsed.push({ code, name: displayName, unit, cost: unitCost });
+      }
+      return parsed;
+    }
+
+    function openImportStockModal() {
+      openModal(`
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-lg text-espresso">📥 นำเข้าวัตถุดิบจาก Google Sheets</h3>
+          <button onclick="closeModal()" class="text-xl">&times;</button>
+        </div>
+        <p class="text-xs text-espressoSoft">
+          ลากคลุมแถวจากตาราง <b>ทะเบียนคลังวัตถุดิบ</b> ใน Sheets แล้วกด Ctrl+C มาวางด้านล่างได้เลยค่ะ<br/>
+          ลำดับคอลัมน์: <code class="bg-cream px-1 rounded">รหัส | ชื่อวัตถุดิบ | ยี่ห้อ | หมวดหมู่ | หน่วยฐาน | ราคาซื้อ/แพ็ก | ปริมาณ/แพ็ก | ต้นทุน/หน่วย</code>
+        </p>
+        <textarea id="importStockTextarea" rows="7" oninput="previewImportStock()" placeholder="วางข้อมูลที่ก๊อปมาจาก Google Sheets ที่นี่..." class="w-full p-3 rounded-2xl bg-cream border border-orange-200 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-warmOrange/40"></textarea>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <label class="flex items-center gap-2 cursor-pointer text-espresso">
+            <input id="importUpdateExisting" type="checkbox" checked class="rounded text-warmOrange" />
+            <span>ถ้ารหัส SKU ซ้ำ ให้อัปเดตชื่อ/ต้นทุน (คงยอดเดิมไว้)</span>
+          </label>
+          <span id="importPreviewCount" class="font-semibold text-emerald-700">พร้อมนำเข้า: 0 รายการ</span>
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-creamSoft text-espresso text-sm font-semibold">ยกเลิก</button>
+          <button onclick="confirmImportStock()" class="flex-1 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">ยืนยันนำเข้าสต็อก</button>
+        </div>
+      `);
+    }
+
+    function previewImportStock() {
+      const ta = document.getElementById('importStockTextarea');
+      const rows = parseImportStockRows(ta ? ta.value : '');
+      const cnt = document.getElementById('importPreviewCount');
+      if (cnt) cnt.textContent = `พร้อมนำเข้า: ${rows.length} รายการ`;
+    }
+
+    function confirmImportStock() {
+      const ta = document.getElementById('importStockTextarea');
+      const updateExisting = document.getElementById('importUpdateExisting')?.checked ?? true;
+      const rows = parseImportStockRows(ta ? ta.value : '');
+
+      if (rows.length === 0) {
+        return showToast('ไม่พบข้อมูลวัตถุดิบ ลองก๊อปจาก Google Sheets มาวางใหม่นะ');
+      }
+
+      let added = 0, updated = 0;
+      rows.forEach((r, idx) => {
+        const existing = r.code
+          ? state.stock.find(s => s.id === r.code || (s.name || '').startsWith(r.code + ' '))
+          : null;
+
+        if (existing) {
+          if (updateExisting) {
+            existing.name = r.name;
+            existing.unit = r.unit;
+            existing.cost = r.cost;
+            updated++;
+          }
+        } else {
+          state.stock.push({
+            id: r.code || ('st_' + Date.now() + '_' + idx),
+            name: r.name,
+            qty: 0,
+            unit: r.unit,
+            min: 0,
+            cost: r.cost
+          });
+          added++;
+        }
+      });
+
+      saveState();
+      renderInventory();
+      closeModal();
+      showToast(`นำเข้าสำเร็จ! เพิ่มใหม่ ${added} รายการ, อัปเดต ${updated} รายการ`);
+    }
+
+    function confirmLoadDefaultSkus() {
+      openModal(`
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-lg text-espresso">โหลด 20 SKU ตั้งต้นเข้าร้าน</h3>
+          <button onclick="closeModal()" class="text-xl">&times;</button>
+        </div>
+        <p class="text-sm text-espressoSoft">ระบบจะเพิ่มรายการวัตถุดิบ 20 SKU (CF-01 ถึง OT-01) เข้าคลังสต็อกของคุณ ถ้ารหัสไหนมีอยู่แล้วจะอัปเดตชื่อและต้นทุนให้ โดยยอดคงเหลือเดิมจะไม่หายค่ะ</p>
+        <div class="flex gap-2 pt-2">
+          <button onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-creamSoft text-espresso text-sm font-semibold">ยกเลิก</button>
+          <button onclick="loadDefaultSkus()" class="flex-1 py-2.5 rounded-2xl bg-warmOrange text-white text-sm font-semibold">ยืนยันโหลด</button>
+        </div>
+      `);
+    }
+
+    function loadDefaultSkus() {
+      let added = 0, updated = 0;
+      DEFAULT_SKUS.forEach(sku => {
+        const exist = state.stock.find(s => s.id === sku.id || (s.name || '').startsWith(sku.id + ' '));
+        if (exist) {
+          exist.name = sku.name;
+          exist.unit = sku.unit;
+          exist.cost = sku.cost;
+          updated++;
+        } else {
+          state.stock.push(JSON.parse(JSON.stringify(sku)));
+          added++;
+        }
+      });
+      saveState();
+      renderInventory();
+      closeModal();
+      showToast(`โหลด 20 SKU เรียบร้อย! เพิ่มใหม่ ${added} รายการ, อัปเดต ${updated} รายการ`);
+    }
+
     function openAddStockModal() {
       openModal(`
         <div class="flex items-center justify-between"><h3 class="font-bold text-lg">เพิ่มวัตถุดิบใหม่</h3><button onclick="closeModal()" class="text-xl">&times;</button></div>
@@ -1255,7 +1518,7 @@
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div><label class="text-xs text-espressoSoft">จุดเตือนใกล้หมด</label><input id="newStMin" type="number" value="100" class="w-full mt-1 px-3 py-2 rounded-xl bg-cream border border-orange-200" /></div>
-            <div><label class="text-xs text-espressoSoft">ต้นทุนต่อหน่วย (บาท)</label><input id="newStCost" type="number" step="0.01" value="0" class="w-full mt-1 px-3 py-2 rounded-xl bg-cream border border-orange-200" /></div>
+            <div><label class="text-xs text-espressoSoft">ต้นทุนต่อหน่วย (บาท)</label><input id="newStCost" type="number" step="0.0001" value="0" class="w-full mt-1 px-3 py-2 rounded-xl bg-cream border border-orange-200" /></div>
           </div>
           <button onclick="saveNewStock()" class="w-full py-3 rounded-2xl bg-warmOrange text-white font-semibold">บันทึกวัตถุดิบ</button>
         </div>
@@ -1292,7 +1555,7 @@
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div><label class="text-xs text-espressoSoft">จุดเตือน</label><input id="edStMin" type="number" value="${s.min}" class="w-full mt-1 px-3 py-2 rounded-xl bg-cream border border-orange-200" /></div>
-            <div><label class="text-xs text-espressoSoft">ทุนต่อหน่วย (บาท)</label><input id="edStCost" type="number" step="0.01" value="${s.cost || 0}" class="w-full mt-1 px-3 py-2 rounded-xl bg-cream border border-orange-200" /></div>
+            <div><label class="text-xs text-espressoSoft">ทุนต่อหน่วย (บาท)</label><input id="edStCost" type="number" step="0.0001" value="${s.cost || 0}" class="w-full mt-1 px-3 py-2 rounded-xl bg-cream border border-orange-200" /></div>
           </div>
           <button onclick="saveEditStock('${esc(s.id)}')" class="w-full py-3 rounded-2xl bg-espresso text-white font-semibold">บันทึกการแก้ไข</button>
           <button onclick="deleteStockItem('${esc(s.id)}')" class="w-full py-2 rounded-xl text-xs text-rose-600 hover:bg-rose-50">ลบวัตถุดิบนี้</button>
@@ -1469,17 +1732,28 @@
           <h3 class="font-bold text-lg text-espresso">🏷️ จัดการหมวดหมู่</h3>
           <button onclick="closeModal()" class="text-xl">&times;</button>
         </div>
+        <p class="text-xs text-espressoSoft">เปิด/ปิดสวิตช์เพื่อเลือกว่าจะให้หมวดหมู่นี้แสดงใน <strong>หน้าจอฝั่งลูกค้า</strong> หรือไม่</p>
         <div class="flex gap-2">
           <input id="newCatNameInput" type="text" placeholder="ชื่อหมวดหมู่ใหม่ เช่น ขนมหวาน" class="flex-1 px-3 py-2 rounded-xl bg-cream border border-orange-200 text-sm" />
           <button onclick="addCategory()" class="px-4 py-2 rounded-xl bg-warmOrange text-white text-sm font-semibold">+ เพิ่ม</button>
         </div>
-        <div class="space-y-2 max-h-60 overflow-y-auto">
+        <div class="space-y-2 max-h-64 overflow-y-auto">
           ${state.categories.map(c => {
             const count = state.menu.filter(m => m.categoryId === c.id).length;
+            const visible = c.showOnCustomer !== false;
             return `
-              <div class="flex items-center justify-between p-2.5 rounded-xl bg-cream border border-orange-100 text-sm">
-                <div><strong>${esc(c.name)}</strong> <span class="text-xs text-espressoSoft">(${count} เมนู)</span></div>
-                <button onclick="deleteCategory('${esc(c.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-semibold">ลบ</button>
+              <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-cream border border-orange-100 text-sm">
+                <div class="min-w-0">
+                  <div class="font-bold text-espresso truncate">${esc(c.name)}</div>
+                  <div class="text-[11px] text-espressoSoft">${count} เมนู • ${visible ? '<span class="text-emerald-600 font-medium">แสดงจอลูกค้า</span>' : '<span class="text-stone-500">ซ่อนจากลูกค้า</span>'}</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onclick="toggleCategoryCustomerVisibility('${esc(c.id)}')" title="${visible ? 'คลิกเพื่อซ่อนจากจอลูกค้า' : 'คลิกเพื่อแสดงบนจอลูกค้า'}"
+                    class="w-10 h-6 rounded-full p-0.5 flex items-center transition-all ${visible ? 'bg-emerald-500 justify-end' : 'bg-stone-300 justify-start'}">
+                    <span class="w-5 h-5 rounded-full bg-white shadow"></span>
+                  </button>
+                  <button onclick="deleteCategory('${esc(c.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-semibold">ลบ</button>
+                </div>
               </div>
             `;
           }).join('')}
@@ -1487,10 +1761,23 @@
       `);
     }
 
+    function toggleCategoryCustomerVisibility(id) {
+      const cat = state.categories.find(c => c.id === id);
+      if (!cat) return;
+      cat.showOnCustomer = cat.showOnCustomer === false ? true : false;
+      saveState();
+      renderCategories();
+      if (!document.getElementById('customerViewOverlay').classList.contains('hidden')) {
+        renderCustomerView();
+      }
+      openManageCategoriesModal();
+      showToast(cat.showOnCustomer ? `เปิดแสดง "${cat.name}" บนจอลูกค้าแล้ว` : `ซ่อน "${cat.name}" จากจอลูกค้าแล้ว`);
+    }
+
     function addCategory() {
       const name = (document.getElementById('newCatNameInput').value || '').trim();
       if (!name) return showToast('กรุณากรอกชื่อหมวดหมู่');
-      state.categories.push({ id: 'cat_' + Date.now(), name });
+      state.categories.push({ id: 'cat_' + Date.now(), name, showOnCustomer: true });
       saveState();
       renderCategories();
       renderMenuManage();
@@ -2060,12 +2347,18 @@
     // ==================== TAB 5: SETTINGS ====================
     function renderSettings() {
       document.getElementById('settingGasUrl').value = state.settings.gasUrl || '';
+      const custUrlEl = document.getElementById('settingCustomerUrl');
+      if (custUrlEl) custUrlEl.value = buildCustomerUrl();
+      const cloudStatus = document.getElementById('cloudOrderStatusBadge');
+      if (cloudStatus) {
+        cloudStatus.textContent = (state.settings.gasUrl || '').trim() ? '🟢 เชื่อมต่อออนไลน์แล้ว' : '⚪ รอเชื่อมต่อ URL';
+      }
       const syncBadge = document.getElementById('lastSyncBadge');
       if (syncBadge) {
         syncBadge.textContent = state.settings.lastSyncAt ? `ล่าสุด: ${state.settings.lastSyncAt}` : 'ยังไม่เคยซิงก์';
       }
       const qrPrev = document.getElementById('settingQrPreview');
-      if (state.settings.qrImage) {
+      if (qrPrev && state.settings.qrImage) {
         qrPrev.innerHTML = `<img src="${state.settings.qrImage}" class="w-full h-full object-contain" />`;
       }
       const logoPrev = document.getElementById('settingLogoPreview');
@@ -2125,7 +2418,56 @@
     function saveGasSettings() {
       state.settings.gasUrl = (document.getElementById('settingGasUrl').value || '').trim();
       saveState();
+      renderSettings();
+      startOrderPolling();
       showToast('บันทึก Apps Script URL แล้วค่ะ');
+    }
+
+    function buildCustomerUrl() {
+      const base = window.location.href.split('?')[0].split('#')[0];
+      const gas = (state.settings.gasUrl || '').trim();
+      const params = new URLSearchParams();
+      params.set('mode', 'customer');
+      if (gas) params.set('gas', gas);
+      return `${base}?${params.toString()}`;
+    }
+
+    function copyCustomerUrl() {
+      const input = document.getElementById('settingCustomerUrl');
+      if (!input || !input.value) return showToast('กรุณาใส่ Apps Script URL ก่อนค่ะ');
+      input.select();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(input.value).then(() => showToast('คัดลอกลิงก์จอลูกค้าเรียบร้อยค่ะ')).catch(() => {
+          document.execCommand('copy');
+          showToast('คัดลอกลิงก์จอลูกค้าเรียบร้อยค่ะ');
+        });
+      } else {
+        document.execCommand('copy');
+        showToast('คัดลอกลิงก์จอลูกค้าเรียบร้อยค่ะ');
+      }
+    }
+
+    function openCustomerQrPosterModal() {
+      const url = buildCustomerUrl();
+      const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(url)}`;
+      openModal(`
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-lg text-espresso">📱 QR สั่งเมนูหน้าร้าน</h3>
+          <button onclick="closeModal()" class="text-xl">&times;</button>
+        </div>
+        <div class="text-center space-y-3 py-2">
+          <div class="inline-block p-3 rounded-3xl bg-white border-2 border-orange-200 shadow-sm">
+            <img src="${qrImgUrl}" alt="Customer Menu QR" class="w-56 h-56 mx-auto rounded-xl" onerror="this.alt='โหลด QR ไม่ขึ้น กรุณาเช็กอินเทอร์เน็ต';" />
+          </div>
+          <div class="text-sm font-bold text-espresso">COLD AS ICE | สแกนเพื่อดูเมนูและสั่งเลย</div>
+          <div class="text-[11px] text-espressoSoft break-all px-2">${esc(url)}</div>
+          ${!(state.settings.gasUrl || '').trim() ? '<div class="text-xs text-rose-600 font-medium">⚠️ แนะนำให้ใส่ Apps Script URL และกด "ส่งขึ้นคลาวด์" ก่อน เพื่อให้มือถือลูกค้าดึงเมนูและส่งออเดอร์ข้ามเครื่องได้ค่ะ</div>' : ''}
+        </div>
+        <div class="flex gap-2">
+          <button onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-creamSoft text-espresso text-sm font-semibold">ปิด</button>
+          <button onclick="copyCustomerUrl()" class="flex-1 py-2.5 rounded-2xl bg-espresso text-white text-sm font-semibold">📋 คัดลอกลิงก์</button>
+        </div>
+      `);
     }
 
     function handleImageUpload(ev, key) {
@@ -2142,10 +2484,12 @@
     }
 
     function openGasCodeModal() {
-      const gasCode = `// COLD AS ICE POS - Google Apps Script (บัญชี 2 ไฟล์ + รายละเอียดซื้อของ + Cloud Sync)
+      const gasCode = `// COLD AS ICE POS - Google Apps Script (บัญชี 2 ไฟล์ + รายละเอียดซื้อของ + Cloud Sync + ออเดอร์ลูกค้า)
 const SHOP_SHEET_ID = 'ใส่_SHEET_ID_บัญชีร้าน_ที่นี่';
 const PERSONAL_SHEET_ID = 'ใส่_SHEET_ID_บัญชีส่วนตัว_ที่นี่';
 const TAB_SYNC = 'CloudSync';
+const TAB_EXPENSES = 'รายละเอียดซื้อของ';
+const TAB_ORDERS = 'ออเดอร์ลูกค้า';
 const CHUNK_SIZE = 40000;
 
 function jsonOut(obj) {
@@ -2164,6 +2508,7 @@ function getOrCreateTab(ss, name, headers) {
 function doGet(e) {
   const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'ping';
   if (action === 'sync_pull') return jsonOut(handleSyncPull());
+  if (action === 'order_pull') return jsonOut(handleOrderPull());
   return jsonOut({ ok: true, message: 'COLD AS ICE POS Web App พร้อมใช้งานแล้ว' });
 }
 
@@ -2172,10 +2517,48 @@ function doPost(e) {
     const data = JSON.parse((e && e.postData && e.postData.contents) ? e.postData.contents : '{}');
     if (data.action === 'sync_push') return jsonOut(handleSyncPush(data.state, data.updatedAt, data.device));
     if (data.action === 'sync_pull') return jsonOut(handleSyncPull());
+    if (data.action === 'order_push') return jsonOut(handleOrderPush(data.order));
+    if (data.action === 'order_pull') return jsonOut(handleOrderPull());
+    if (data.action === 'order_done') return jsonOut(handleOrderDone(data.orderId));
     return jsonOut(handleCloseDay(data));
   } catch (err) {
     return jsonOut({ ok: false, error: String(err) });
   }
+}
+
+function handleOrderPush(order) {
+  if (!order || !order.id) return { ok: false, error: 'ไม่มีข้อมูลออเดอร์' };
+  const ss = SpreadsheetApp.openById(SHOP_SHEET_ID);
+  const sh = getOrCreateTab(ss, TAB_ORDERS, ['OrderId', 'Status', 'CreatedAt', 'OrderJSON']);
+  sh.appendRow([order.id, 'pending', new Date().toISOString(), JSON.stringify(order)]);
+  return { ok: true, orderId: order.id };
+}
+
+function handleOrderPull() {
+  const ss = SpreadsheetApp.openById(SHOP_SHEET_ID);
+  const sh = ss.getSheetByName(TAB_ORDERS);
+  if (!sh || sh.getLastRow() < 2) return { ok: true, orders: [] };
+  const vals = sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues();
+  const orders = [];
+  for (let i = 0; i < vals.length; i++) {
+    if (vals[i][1] === 'pending' && vals[i][3]) {
+      try { orders.push(JSON.parse(vals[i][3])); } catch (e) {}
+    }
+  }
+  return { ok: true, orders: orders };
+}
+
+function handleOrderDone(orderId) {
+  const ss = SpreadsheetApp.openById(SHOP_SHEET_ID);
+  const sh = ss.getSheetByName(TAB_ORDERS);
+  if (!sh || sh.getLastRow() < 2) return { ok: true };
+  const vals = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues();
+  for (let i = 0; i < vals.length; i++) {
+    if (String(vals[i][0]) === String(orderId)) {
+      sh.getRange(i + 2, 2).setValue('done');
+    }
+  }
+  return { ok: true };
 }
 
 function handleSyncPush(stateObj, updatedAt, device) {
@@ -2202,84 +2585,76 @@ function handleSyncPull() {
   const sh = ss.getSheetByName(TAB_SYNC);
   if (!sh || sh.getLastRow() < 2) return { ok: false, error: 'ยังไม่มีข้อมูลสำรองบนคลาวด์' };
   const vals = sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues();
-  let jsonStr = '';
-  for (let i = 0; i < vals.length; i++) {
-    if (vals[i][0]) jsonStr += String(vals[i][0]);
-  }
-  return {
-    ok: true,
-    state: JSON.parse(jsonStr),
-    updatedAt: vals[0][1] ? String(vals[0][1]) : '',
-    device: vals[0][2] ? String(vals[0][2]) : ''
-  };
+  const jsonStr = vals.map(r => r[0] || '').join('');
+  return { ok: true, state: JSON.parse(jsonStr), updatedAt: vals[0][1] || '', device: vals[0][2] || '' };
 }
 
 function handleCloseDay(data) {
   const shopSs = SpreadsheetApp.openById(SHOP_SHEET_ID);
-
-  // 1) แท็บหลัก: สรุปยอดรายวัน (คลีนๆ)
-  const shopSheet = shopSs.getSheets()[0];
-  if (shopSheet.getLastRow() === 0) {
-    shopSheet.appendRow(['วันที่', 'จำนวนบิล', 'ยอดขายรวม', 'รายจ่ายร้าน', 'กำไรสุทธิร้าน', 'เบิกเงินส่วนตัว']);
-  }
-  shopSheet.appendRow([
+  const summarySh = shopSs.getSheets()[0];
+  summarySh.appendRow([
     data.date,
-    data.billCount,
-    data.totalSales,
-    data.shopExpense,
-    data.netProfit,
-    data.personalCashWithdrawal
+    data.billCount || 0,
+    data.totalSales || 0,
+    data.shopExpense || 0,
+    data.netProfit || 0,
+    data.personalCashWithdrawal || 0
   ]);
 
-  // 2) แท็บย่อย: รายละเอียดซื้อของ (สร้างให้อัตโนมัติถ้ายังไม่มี)
   if (Array.isArray(data.expenseItems) && data.expenseItems.length > 0) {
-    const detailSheet = getOrCreateTab(shopSs, 'รายละเอียดซื้อของ', ['วันที่', 'ประเภท', 'รายการ', 'จำนวน', 'หน่วย', 'จำนวนเงิน (บาท)']);
+    const expSh = getOrCreateTab(shopSs, TAB_EXPENSES, ['วันที่', 'รายการ', 'จำนวน', 'หน่วย', 'ยอดเงิน', 'หมวดหมู่']);
     data.expenseItems.forEach(item => {
-      detailSheet.appendRow([
-        item.date || data.date,
-        item.category || 'รายจ่ายร้าน',
-        item.itemName || '',
-        item.qty || '',
-        item.unit || '',
-        item.amount || 0
-      ]);
+      expSh.appendRow([item.date, item.itemName, item.qty, item.unit, item.amount, item.category]);
     });
   }
 
-  // 3) ไฟล์บัญชีส่วนตัว: รับเฉพาะยอดเบิกเงินสด/โอน
-  if (Number(data.personalCashWithdrawal) > 0 && PERSONAL_SHEET_ID && !PERSONAL_SHEET_ID.includes('ใส่_SHEET_ID')) {
-    const pSs = SpreadsheetApp.openById(PERSONAL_SHEET_ID);
-    const pSheet = pSs.getSheets()[0];
-    if (pSheet.getLastRow() === 0) {
-      pSheet.appendRow(['วันที่', 'ประเภท', 'รายละเอียด', 'รายรับ (เบิกจากร้าน)']);
-    }
-    pSheet.appendRow([data.date, 'เบิกเงินจากร้าน', 'ยอดเบิกรวมประจำวัน', data.personalCashWithdrawal]);
+  if (data.personalCashWithdrawal && Number(data.personalCashWithdrawal) > 0) {
+    const perSs = SpreadsheetApp.openById(PERSONAL_SHEET_ID);
+    const perSh = perSs.getSheets()[0];
+    perSh.appendRow([data.date, 'เบิกเงินสด/โอนจากร้าน', Number(data.personalCashWithdrawal)]);
   }
-
   return { ok: true };
 }`;
       openModal(`
-        <div class="flex items-center justify-between"><h3 class="font-bold text-base">โค้ด Apps Script (Code.gs) ล่าสุด</h3><button onclick="closeModal()" class="text-xl">&times;</button></div>
-        <p class="text-xs text-espressoSoft">คัดลอกไปวางแทนที่โค้ดเดิมใน ส่วนขยาย &gt; Apps Script ของไฟล์ชีตบัญชีร้าน แล้วเปลี่ยน Sheet ID ทั้ง 2 บรรทัดบนสุด (อย่าลืมกด Deploy &gt; เวอร์ชันใหม่ ด้วยนะ)</p>
-        <textarea id="gasCodeArea" readonly rows="12" class="w-full p-2.5 rounded-xl bg-cream border border-orange-200 font-mono text-[11px]">${esc(gasCode)}</textarea>
-        <button onclick="copyGasCode()" class="w-full py-2.5 rounded-xl bg-espresso text-white text-sm font-semibold">คัดลอกโค้ดทั้งหมด</button>
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-lg text-espresso">โค้ด Apps Script (Code.gs)</h3>
+          <button onclick="closeModal()" class="text-xl">&times;</button>
+        </div>
+        <p class="text-xs text-espressoSoft">คัดลอกไปวางใน Google Apps Script แล้วเปลี่ยน <strong>SHOP_SHEET_ID</strong> และ <strong>PERSONAL_SHEET_ID</strong> จากนั้นกด Deploy → Manage deployments → Version: New version</p>
+        <textarea id="gasCodeTextarea" rows="12" readonly class="w-full p-3 rounded-2xl bg-cream border border-orange-200 font-mono text-[11px] focus:outline-none">${esc(gasCode)}</textarea>
+        <div class="flex gap-2">
+          <button onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-creamSoft text-espresso text-sm font-semibold">ปิด</button>
+          <button onclick="copyGasCode()" class="flex-1 py-2.5 rounded-2xl bg-espresso text-white text-sm font-semibold">📋 คัดลอกโค้ด</button>
+        </div>
       `);
     }
 
     function copyGasCode() {
-      const el = document.getElementById('gasCodeArea');
-      if (!el) return;
-      el.select();
-      document.execCommand('copy');
-      showToast('คัดลอกโค้ด Apps Script แล้วค่ะ!');
+      const ta = document.getElementById('gasCodeTextarea');
+      if (!ta) return;
+      ta.select();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(ta.value).then(() => showToast('คัดลอกโค้ด Code.gs เรียบร้อยค่ะ')).catch(() => {
+          document.execCommand('copy');
+          showToast('คัดลอกโค้ด Code.gs เรียบร้อยค่ะ');
+        });
+      } else {
+        document.execCommand('copy');
+        showToast('คัดลอกโค้ด Code.gs เรียบร้อยค่ะ');
+      }
     }
 
     function exportBackupJson() {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
+      a.href = url;
       a.download = `cold-as-ice-backup-${todayISO()}.json`;
+      document.body.appendChild(a);
       a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('ดาวน์โหลดไฟล์สำรองข้อมูลเรียบร้อยค่ะ');
     }
 
     function importBackupJson(ev) {
@@ -2288,20 +2663,544 @@ function handleCloseDay(data) {
       const reader = new FileReader();
       reader.onload = e => {
         try {
-          state = JSON.parse(e.target.result);
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.menu)) {
+            throw new Error('รูปแบบไฟล์ไม่ถูกต้อง');
+          }
+          state = parsed;
+          if (!state.settings) state.settings = getDefaultState().settings;
           saveState();
           init();
-          showToast('กู้คืนข้อมูลเรียบร้อยค่ะ');
+          renderSettings();
+          showToast('กู้คืนข้อมูลจากไฟล์สำเร็จค่ะ!');
         } catch (err) {
-          showToast('ไฟล์สำรองไม่ถูกต้อง');
+          showToast('กู้คืนไม่สำเร็จ: ไฟล์ JSON ไม่ถูกต้อง');
         }
       };
       reader.readAsText(file);
+      ev.target.value = '';
+    }
+
+    // ==================== CUSTOMER-FACING SCREEN ====================
+    function openCustomerView() {
+      custCategory = 'all';
+      custVariant = 'all';
+      document.getElementById('customerViewOverlay').classList.remove('hidden');
+      renderCustomerView();
+    }
+
+    function closeCustomerView() {
+      document.getElementById('customerViewOverlay').classList.add('hidden');
+    }
+
+    function setCustomerCategory(catId) {
+      custCategory = catId;
+      renderCustomerView();
+    }
+
+    function setCustomerVariant(v) {
+      custVariant = v;
+      renderCustomerView();
+    }
+
+    function updateCustCartFab() {
+      const fab = document.getElementById('custCartFab');
+      if (!fab) return;
+      const qty = custCart.reduce((s, c) => s + c.qty, 0);
+      const total = custCart.reduce((s, c) => s + c.unitPrice * c.qty, 0);
+      if (qty > 0) {
+        fab.classList.remove('hidden');
+        document.getElementById('custCartFabCount').textContent = qty;
+        document.getElementById('custCartFabTotal').textContent = '฿' + total;
+      } else {
+        fab.classList.add('hidden');
+      }
+    }
+
+    function renderCustomerView() {
+      const activeLogo = state.settings.logoImage || DEFAULT_MASCOT_LOGO;
+      const logoWrap = document.getElementById('custLogoWrap');
+      if (logoWrap) logoWrap.innerHTML = `<img src="${activeLogo}" class="w-full h-full object-cover" />`;
+
+      const statusEl = document.getElementById('custShopStatus');
+      const closedBanner = document.getElementById('custClosedBanner');
+      if (state.shopOpen) {
+        statusEl.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700';
+        statusEl.textContent = 'เปิดรับออเดอร์';
+        closedBanner.classList.add('hidden');
+      } else {
+        statusEl.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-700';
+        statusEl.textContent = 'ปิดชั่วคราว';
+        closedBanner.classList.remove('hidden');
+      }
+
+      const visibleCats = (state.categories || []).filter(c => c.showOnCustomer !== false);
+      const visibleCatIds = new Set(visibleCats.map(c => c.id));
+      if (custCategory !== 'all' && !visibleCatIds.has(custCategory)) custCategory = 'all';
+
+      const catBar = document.getElementById('custCategoryBar');
+      const allCats = [{ id: 'all', name: 'ทั้งหมด' }, ...visibleCats];
+      catBar.innerHTML = allCats.map(c => {
+        const count = c.id === 'all'
+          ? state.menu.filter(m => visibleCatIds.has(m.categoryId)).length
+          : state.menu.filter(m => m.categoryId === c.id).length;
+        const active = custCategory === c.id;
+        return `
+          <button type="button" onclick="setCustomerCategory('${esc(c.id)}')"
+            class="shrink-0 px-4 py-2.5 rounded-2xl border text-left transition ${active ? 'bg-espresso text-white border-espresso shadow-sm' : 'bg-white border-orange-100 text-espresso hover:bg-orange-50'}">
+            <div class="font-bold text-sm whitespace-nowrap">${esc(c.name)}</div>
+            <div class="text-[11px] ${active ? 'text-white/80' : 'text-espressoSoft'}">${count} เมนู</div>
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.cvar-pill').forEach(btn => {
+        const active = btn.dataset.cvar === custVariant;
+        btn.className = active
+          ? 'cvar-pill px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-warmOrange text-white shadow-sm transition'
+          : 'cvar-pill px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-white border border-orange-200 text-espresso hover:bg-orange-50 transition';
+      });
+
+      const list = state.menu.filter(m => {
+        if (!visibleCatIds.has(m.categoryId)) return false;
+        if (custCategory !== 'all' && m.categoryId !== custCategory) return false;
+        if (custVariant !== 'all' && m.type === 'drink' && !(m.variants || []).includes(custVariant)) return false;
+        return true;
+      });
+
+      const grid = document.getElementById('custMenuGrid');
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 text-sm text-espressoSoft bg-white rounded-3xl border border-orange-100">ยังไม่มีเมนูแสดงในหมวดนี้ค่ะ</div>`;
+        updateCustCartFab();
+        return;
+      }
+
+      grid.innerHTML = list.map(m => `
+        <div onclick="openCustomerItemModal('${esc(m.id)}')" class="cursor-pointer bg-white rounded-3xl border border-orange-100 p-3.5 shadow-sm hover:shadow-md hover:border-warmOrange transition flex flex-col justify-between gap-2.5 active:scale-[0.98]">
+          <div>
+            <div class="h-32 sm:h-36 rounded-2xl ${m.type === 'food' ? 'bg-amber-50' : 'bg-creamSoft'} flex items-center justify-center text-5xl mb-3 overflow-hidden relative">
+              ${m.image
+                ? `<img src="${esc(m.image)}" alt="${esc(m.name)}" loading="lazy" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" /><span class="hidden">${m.type === 'food' ? '🍽️' : '🧋'}</span>`
+                : `<span>${m.type === 'food' ? '🍽️' : '🧋'}</span>`
+              }
+            </div>
+            <div class="font-bold text-sm sm:text-base text-espresso leading-snug">${esc(m.name)}</div>
+            <div class="text-xs text-espressoSoft line-clamp-2 mt-1">${esc(m.desc || '')}</div>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-orange-50">
+            <span class="font-bold text-lg text-espresso">฿${m.price}</span>
+            <span class="w-8 h-8 rounded-xl bg-warmOrange text-white flex items-center justify-center font-bold text-lg shadow-sm">+</span>
+          </div>
+        </div>
+      `).join('');
+      updateCustCartFab();
+    }
+
+    function openCustomerItemModal(menuId) {
+      if (!state.shopOpen) return showToast('ขออภัยค่ะ ขณะนี้ร้านปิดรับออเดอร์ชั่วคราว');
+      const m = state.menu.find(x => x.id === menuId);
+      if (!m) return;
+      const isDrink = m.type === 'drink';
+      const variants = (m.variants && m.variants.length) ? m.variants : ['เย็น'];
+
+      openModal(`
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="font-bold text-lg text-espresso">${esc(m.name)}</h3>
+            <p class="text-xs text-espressoSoft">ราคาเริ่มต้น ฿${m.price}</p>
+          </div>
+          <button onclick="closeModal()" class="text-espressoSoft text-xl">&times;</button>
+        </div>
+        <div class="space-y-3">
+          ${isDrink ? `
+            <div>
+              <div class="text-xs font-semibold text-espresso mb-1.5">รูปแบบ</div>
+              <div class="flex flex-wrap gap-2">
+                ${variants.map((v, i) => `
+                  <label class="cursor-pointer">
+                    <input type="radio" name="custOptVariant" value="${esc(v)}" class="peer hidden" ${i === 0 ? 'checked' : ''} />
+                    <span class="inline-block px-4 py-1.5 rounded-xl border border-orange-200 text-sm peer-checked:bg-espresso peer-checked:text-white peer-checked:border-espresso">${esc(v)}</span>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+            <div>
+              <div class="text-xs font-semibold text-espresso mb-1.5">ระดับความหวาน</div>
+              <div class="grid grid-cols-2 gap-2">
+                ${SWEETNESS_LEVELS.map(sw => `
+                  <label class="cursor-pointer">
+                    <input type="radio" name="custOptSweet" value="${sw.id}" class="peer hidden" ${sw.id === '100' ? 'checked' : ''} />
+                    <span class="block text-center px-3 py-2 rounded-xl border border-orange-200 text-xs font-medium peer-checked:bg-warmOrange peer-checked:text-white peer-checked:border-warmOrange">${sw.label}</span>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+            ${state.toppings.length > 0 ? `
+              <div>
+                <div class="text-xs font-semibold text-espresso mb-1.5">ท็อปปิ้งเพิ่มเติม</div>
+                <div class="space-y-1.5">
+                  ${state.toppings.map(t => `
+                    <label class="flex items-center justify-between p-2.5 rounded-xl bg-cream border border-orange-100 cursor-pointer">
+                      <span class="flex items-center gap-2 text-xs font-medium">
+                        <input type="checkbox" name="custOptTopping" value="${esc(t.id)}" class="rounded text-warmOrange" />
+                        ${esc(t.name)}
+                      </span>
+                      <span class="text-xs font-bold text-espresso">+฿${t.price}</span>
+                    </label>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+          ` : ''}
+          <div>
+            <div class="text-xs font-semibold text-espresso mb-1.5">หมายเหตุ (ไม่บังคับ)</div>
+            <input id="custOptNote" type="text" placeholder="เช่น แยกน้ำแข็ง, ไม่ใส่ผัก, เผ็ดน้อย" class="w-full px-3 py-2 rounded-xl bg-cream border border-orange-200 text-xs focus:outline-none focus:ring-2 focus:ring-warmOrange/40" />
+          </div>
+          <button onclick="confirmCustomerItem('${esc(m.id)}')" class="w-full py-3 rounded-2xl bg-warmOrange hover:bg-warmOrangeDark text-white font-semibold text-sm shadow-sm transition">
+            เพิ่มลงตะกร้า
+          </button>
+        </div>
+      `);
+    }
+
+    function confirmCustomerItem(menuId) {
+      const m = state.menu.find(x => x.id === menuId);
+      if (!m) return;
+      const isDrink = m.type === 'drink';
+      const variant = isDrink ? (document.querySelector('input[name="custOptVariant"]:checked')?.value || 'เย็น') : '';
+      const sweetId = isDrink ? (document.querySelector('input[name="custOptSweet"]:checked')?.value || '100') : '';
+      const sweet = isDrink ? (SWEETNESS_LEVELS.find(s => s.id === sweetId) || SWEETNESS_LEVELS[2]) : null;
+      const topIds = isDrink ? Array.from(document.querySelectorAll('input[name="custOptTopping"]:checked')).map(el => el.value) : [];
+      const selectedTops = state.toppings.filter(t => topIds.includes(t.id));
+      const topPrice = selectedTops.reduce((s, t) => s + Number(t.price), 0);
+      const note = (document.getElementById('custOptNote')?.value || '').trim();
+
+      const item = {
+        menuId: m.id,
+        name: m.name,
+        type: m.type,
+        variant,
+        sweetness: sweet,
+        toppings: selectedTops,
+        note,
+        unitPrice: Number(m.price) + topPrice,
+        qty: 1
+      };
+      const key = JSON.stringify([item.menuId, item.variant, item.sweetness?.id || '', item.toppings.map(t => t.id).sort(), item.note]);
+      const existing = custCart.find(c => c._key === key);
+      if (existing) existing.qty += 1;
+      else custCart.push({ ...item, _key: key });
+
+      updateCustCartFab();
+      closeModal();
+      showToast(`เพิ่ม ${m.name} ลงตะกร้าแล้วค่ะ`);
+    }
+
+    function updateCustCartQty(idx, delta) {
+      if (!custCart[idx]) return;
+      custCart[idx].qty += delta;
+      if (custCart[idx].qty <= 0) custCart.splice(idx, 1);
+      updateCustCartFab();
+      if (custCart.length === 0) closeModal();
+      else openCustomerCartModal();
+    }
+
+    function openCustomerCartModal() {
+      const totalQty = custCart.reduce((s, c) => s + c.qty, 0);
+      const totalAmt = custCart.reduce((s, c) => s + c.unitPrice * c.qty, 0);
+      const estPts = Math.floor(totalAmt / 50);
+
+      openModal(`
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-lg text-espresso">สรุปรายการสั่งซื้อ (${totalQty})</h3>
+          <button onclick="closeModal()" class="text-espressoSoft text-xl">&times;</button>
+        </div>
+        <div class="space-y-2 max-h-56 overflow-y-auto pr-1">
+          ${custCart.map((c, idx) => `
+            <div class="flex items-start justify-between gap-2 p-2.5 rounded-2xl bg-cream border border-orange-100">
+              <div class="min-w-0">
+                <div class="font-semibold text-xs text-espresso">${esc(c.name)} ${c.variant ? `(${esc(c.variant)})` : ''}</div>
+                <div class="text-[11px] text-espressoSoft">
+                  ${c.sweetness ? esc(c.sweetness.label) : ''}
+                  ${c.toppings.length ? ' • +' + c.toppings.map(t => esc(t.name)).join(', ') : ''}
+                </div>
+                ${c.note ? `<div class="text-[11px] text-warmOrangeDark font-medium">หมายเหตุ: ${esc(c.note)}</div>` : ''}
+                <div class="text-xs font-bold text-espresso mt-0.5">฿${c.unitPrice * c.qty}</div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button onclick="updateCustCartQty(${idx}, -1)" class="w-6 h-6 rounded-lg bg-white border border-orange-200 text-xs font-bold">-</button>
+                <span class="w-5 text-center text-xs font-semibold">${c.qty}</span>
+                <button onclick="updateCustCartQty(${idx}, 1)" class="w-6 h-6 rounded-lg bg-warmOrange text-white text-xs font-bold">+</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="bg-creamSoft rounded-2xl p-3 flex items-center justify-between">
+          <div>
+            <div class="text-xs text-espressoSoft">ยอดรวมทั้งสิ้น</div>
+            ${estPts > 0 ? `<div class="text-[11px] text-emerald-700 font-medium">รับแต้มสะสม +${estPts} แต้ม</div>` : ''}
+          </div>
+          <div class="text-2xl font-bold text-espresso">฿${totalAmt}</div>
+        </div>
+        <div class="space-y-2">
+          <div class="text-xs font-semibold text-espresso">เลือกวิธีชำระเงิน</div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="custPayMethod" value="cash" class="peer hidden" checked onchange="toggleCustQrPreview()" />
+              <span class="block text-center py-2.5 rounded-2xl border border-orange-200 text-xs font-semibold peer-checked:bg-warmOrange peer-checked:text-white peer-checked:border-warmOrange">💵 เงินสด (หน้าร้าน)</span>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="custPayMethod" value="qr" class="peer hidden" onchange="toggleCustQrPreview()" />
+              <span class="block text-center py-2.5 rounded-2xl border border-orange-200 text-xs font-semibold peer-checked:bg-espresso peer-checked:text-white peer-checked:border-espresso">📱 สแกน QR</span>
+            </label>
+          </div>
+          <div id="custQrPreviewBox" class="hidden text-center p-3 rounded-2xl bg-sky-50 border border-pastelCyan/60 space-y-1.5">
+            ${state.settings.qrImage
+              ? `<img src="${state.settings.qrImage}" alt="Store QR" class="mx-auto max-h-48 rounded-2xl border border-orange-200" />`
+              : `<div class="py-4 text-xs text-espressoSoft">ยังไม่ได้อัปโหลดรูปป้าย QR ร้าน<br/>กรุณาแจ้งชำระที่เคาน์เตอร์นะคะ</div>`
+            }
+            <div class="text-xs font-semibold text-espresso">สแกนชำระยอด ฿${totalAmt} แล้วกดยืนยันสั่งได้เลยค่ะ</div>
+          </div>
+          <input id="custMemberPhoneInput" type="tel" maxlength="10" placeholder="เบอร์สมาชิกสะสมแต้ม (ไม่บังคับ)" class="w-full px-3 py-2 rounded-xl bg-cream border border-orange-200 text-xs focus:outline-none" />
+        </div>
+        <button onclick="submitCustomerOrder()" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition">
+          ✅ ยืนยันส่งออเดอร์เข้าหน้าร้าน
+        </button>
+      `);
+    }
+
+    function toggleCustQrPreview() {
+      const method = document.querySelector('input[name="custPayMethod"]:checked')?.value || 'cash';
+      const box = document.getElementById('custQrPreviewBox');
+      if (box) box.classList.toggle('hidden', method !== 'qr');
+    }
+
+    async function submitCustomerOrder() {
+      if (custCart.length === 0) return;
+      const method = document.querySelector('input[name="custPayMethod"]:checked')?.value || 'cash';
+      const memberPhone = (document.getElementById('custMemberPhoneInput')?.value || '').replace(/\D/g, '');
+      const totalAmt = custCart.reduce((s, c) => s + c.unitPrice * c.qty, 0);
+
+      const order = {
+        id: 'Q' + Date.now().toString().slice(-4),
+        date: todayISO(),
+        time: nowTimeStr(),
+        method,
+        memberPhone,
+        total: totalAmt,
+        items: JSON.parse(JSON.stringify(custCart))
+      };
+
+      if (!Array.isArray(state.customerOrders)) state.customerOrders = [];
+      state.customerOrders.unshift(order);
+      saveState();
+      updateCustOrderBadge();
+      playOrderChime();
+
+      // ส่งเข้า Google Apps Script เพื่อให้เด้งข้ามเครื่องไปยัง POS (ถ้าใส่ URL ไว้)
+      let sentOnline = false;
+      if ((state.settings.gasUrl || '').trim()) {
+        try {
+          showToast('กำลังส่งออเดอร์เข้าหน้าร้าน...');
+          const res = await postToGas({ action: 'order_push', order });
+          if (res && res.ok) sentOnline = true;
+        } catch (err) {
+          // กรณีเน็ตหลุดยังเก็บในเครื่องไว้ได้
+        }
+      }
+
+      custCart = [];
+      updateCustCartFab();
+
+      openModal(`
+        <div class="text-center space-y-3 py-2">
+          <div class="text-5xl">🎉</div>
+          <h3 class="font-bold text-xl text-espresso">ส่งออเดอร์เรียบร้อยแล้ว!</h3>
+          <div class="inline-block px-4 py-1.5 rounded-full bg-creamSoft font-bold text-base text-warmOrangeDark">คิวที่ ${esc(order.id)}</div>
+          <div class="text-xs font-semibold ${sentOnline ? 'text-emerald-600' : 'text-espressoSoft'}">
+            ${sentOnline ? '✅ ส่งแจ้งเตือนเข้าเครื่องร้านเรียบร้อยแล้ว' : 'บันทึกออเดอร์ไว้ในเครื่องแล้ว'}
+          </div>
+          <div class="text-sm text-espressoSoft">
+            ยอดชำระ <strong class="text-espresso">฿${order.total}</strong><br/>
+            ${method === 'cash' ? 'กรุณาชำระเงินสดที่เคาน์เตอร์หน้าร้านนะคะ' : 'หากสแกน QR เรียบร้อยแล้ว แจ้งรับเครื่องดื่มที่เคาน์เตอร์ได้เลยค่ะ'}
+          </div>
+          <button onclick="closeModal()" class="w-full py-3 rounded-2xl bg-espresso text-white font-semibold text-sm">ตกลง</button>
+        </div>
+      `);
+      showToast(`🛎️ มีออเดอร์ใหม่จากลูกค้า! (${order.id} • ฿${order.total})`);
+    }
+
+    function startOrderPolling() {
+      if (orderPollTimer) { clearInterval(orderPollTimer); orderPollTimer = null; }
+      if (isCustomerModeOnly) return;
+      if (!(state.settings.gasUrl || '').trim()) return;
+      pollCloudOrders(false);
+      orderPollTimer = setInterval(() => pollCloudOrders(false), 12000);
+    }
+
+    async function pollCloudOrders(showFeedback) {
+      if (isCustomerModeOnly) return;
+      const url = (state.settings.gasUrl || '').trim();
+      if (!url) {
+        if (showFeedback) showToast('กรุณาใส่ Apps Script URL ในหน้าตั้งค่าก่อนค่ะ');
+        return;
+      }
+      try {
+        const res = await postToGas({ action: 'order_pull' });
+        if (!res || !res.ok || !Array.isArray(res.orders)) return;
+        if (!Array.isArray(state.customerOrders)) state.customerOrders = [];
+        const existingIds = new Set(state.customerOrders.map(o => String(o.id)));
+        let newCount = 0;
+        res.orders.forEach(o => {
+          if (o && o.id && !existingIds.has(String(o.id))) {
+            state.customerOrders.unshift(o);
+            existingIds.add(String(o.id));
+            newCount++;
+          }
+        });
+        if (newCount > 0) {
+          saveState();
+          updateCustOrderBadge();
+          playOrderChime();
+          showToast(`🛎️ มีออเดอร์ออนไลน์เข้ามาใหม่ ${newCount} รายการ!`);
+        } else if (showFeedback) {
+          showToast('ยังไม่มีออเดอร์ออนไลน์ใหม่ค่ะ');
+        }
+      } catch (e) {
+        if (showFeedback) showToast('เช็กออเดอร์ออนไลน์ไม่สำเร็จ ลองเช็ก URL หรือเน็ตนะคะ');
+      }
+    }
+
+    function markCloudOrderDone(orderId) {
+      if (!(state.settings.gasUrl || '').trim()) return;
+      postToGas({ action: 'order_done', orderId }).catch(() => {});
+    }
+
+    function playOrderChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.setValueAtTime(1174.66, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.45);
+      } catch (e) {}
+    }
+
+    function updateCustOrderBadge() {
+      const orders = state.customerOrders || [];
+      const badge = document.getElementById('custOrderNotifBadge');
+      if (!badge) return;
+      if (orders.length > 0) {
+        badge.textContent = orders.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function openPendingOrdersModal() {
+      const orders = state.customerOrders || [];
+      openModal(`
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-lg text-espresso">🛎️ ออเดอร์จากจอลูกค้า (${orders.length})</h3>
+          <button onclick="closeModal()" class="text-espressoSoft text-xl">&times;</button>
+        </div>
+        ${orders.length === 0
+          ? `<div class="text-center py-8 text-sm text-espressoSoft">ยังไม่มีออเดอร์ใหม่จากฝั่งลูกค้าค่ะ</div>`
+          : `<div class="space-y-2.5 max-h-80 overflow-y-auto pr-1">${orders.map((o, idx) => `
+              <div class="p-3 rounded-2xl bg-cream border border-orange-200 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-sm text-espresso">คิว ${esc(o.id)} <span class="text-xs font-normal text-espressoSoft">(${esc(o.time)})</span></span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${o.method === 'cash' ? 'bg-orange-100 text-warmOrangeDark' : 'bg-sky-100 text-pastelCyanDark'}">${o.method === 'cash' ? '💵 เงินสด' : '📱 สแกน QR'}</span>
+                </div>
+                <div class="text-xs text-espresso space-y-0.5">
+                  ${o.items.map(i => `<div>• ${esc(i.name)} ${i.variant ? `(${esc(i.variant)})` : ''} x${i.qty} ${i.sweetness ? `- ${esc(i.sweetness.label)}` : ''} ${i.note ? `<span class="text-warmOrangeDark">[${esc(i.note)}]</span>` : ''}</div>`).join('')}
+                </div>
+                <div class="flex items-center justify-between pt-1.5 border-t border-orange-100">
+                  <span class="font-bold text-sm text-espresso">รวม ฿${o.total}</span>
+                  <div class="flex gap-1.5">
+                    <button onclick="dismissPendingOrder(${idx})" class="px-2.5 py-1 rounded-xl bg-white border border-orange-200 text-xs text-rose-500 font-semibold">ลบ</button>
+                    <button onclick="loadPendingOrderToPos(${idx})" class="px-3 py-1 rounded-xl bg-warmOrange text-white text-xs font-semibold">ดึงเข้าบิล POS</button>
+                  </div>
+                </div>
+              </div>
+            `).join('')}</div>`
+        }
+      `);
+    }
+
+    function loadPendingOrderToPos(idx) {
+      const orders = state.customerOrders || [];
+      const order = orders[idx];
+      if (!order) return;
+      order.items.forEach(item => {
+        const key = JSON.stringify([item.menuId, item.variant, item.sweetness?.id || '', (item.toppings || []).map(t => t.id).sort(), item.note || '']);
+        const existing = cart.find(c => c._key === key);
+        if (existing) existing.qty += item.qty;
+        else cart.push({ ...item, _key: key });
+      });
+      if (order.memberPhone) {
+        const input = document.getElementById('cartMemberPhone');
+        if (input) input.value = order.memberPhone;
+        lookupCartMember();
+      }
+      orders.splice(idx, 1);
+      markCloudOrderDone(order.id);
+      saveState();
+      updateCustOrderBadge();
+      closeCustomerView();
+      closeModal();
+      switchTab('pos');
+      showToast(`ดึงออเดอร์ ${order.id} เข้าตะกร้า POS แล้วค่ะ`);
+    }
+
+    function dismissPendingOrder(idx) {
+      if (!Array.isArray(state.customerOrders)) return;
+      const removed = state.customerOrders[idx];
+      state.customerOrders.splice(idx, 1);
+      if (removed && removed.id) markCloudOrderDone(removed.id);
+      saveState();
+      updateCustOrderBadge();
+      openPendingOrdersModal();
+    }
+
+    async function syncMenuForCustomerMode() {
+      const url = (state.settings.gasUrl || '').trim();
+      if (!url) return;
+      try {
+        const res = await postToGas({ action: 'sync_pull' });
+        if (res && res.ok && res.state) {
+          const keepGas = state.settings.gasUrl;
+          state = res.state;
+          if (!state.settings) state.settings = getDefaultState().settings;
+          state.settings.gasUrl = keepGas;
+          saveState();
+          renderCustomerView();
+        }
+      } catch (e) {}
     }
 
     function init() {
+      const params = new URLSearchParams(window.location.search);
+      const paramGas = (params.get('gas') || '').trim();
+      if (paramGas) {
+        state.settings.gasUrl = paramGas;
+        saveState();
+      }
+      isCustomerModeOnly = params.get('mode') === 'customer';
+
       updateShopUI();
       updateLowStockBadge();
+      updateCustOrderBadge();
       const activeLogo = state.settings.logoImage || DEFAULT_MASCOT_LOGO;
       document.getElementById('headerLogoWrap').innerHTML = `<img src="${activeLogo}" class="w-full h-full object-cover" />`;
       document.getElementById('historyDateFilter').value = todayISO();
@@ -2311,6 +3210,15 @@ function handleCloseDay(data) {
       renderCart();
       renderInventory();
       renderMenuManage();
+
+      if (isCustomerModeOnly) {
+        const backBtn = document.getElementById('custBackPosBtn');
+        if (backBtn) backBtn.classList.add('hidden');
+        openCustomerView();
+        syncMenuForCustomerMode();
+      } else {
+        startOrderPolling();
+      }
     }
 
     window.addEventListener('DOMContentLoaded', init);

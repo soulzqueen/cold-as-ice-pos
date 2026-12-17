@@ -640,6 +640,14 @@
       return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
+    // Helper: ดึงรายการสูตรวัตถุดิบของท็อปปิ้ง (รองรับทั้งข้อมูลเดิมและแบบหลายวัตถุดิบ)
+    function getToppingRecipe(t) {
+      if (!t) return [];
+      if (Array.isArray(t.recipe)) return t.recipe;
+      if (t.stockId) return [{ stockId: t.stockId, qty: Number(t.qty || 0) }];
+      return [];
+    }
+
     // ==================== NAVIGATION ====================
     function switchTab(tab) {
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
@@ -783,8 +791,11 @@
       grid.innerHTML = list.map(m => `
         <div onclick="handleMenuClick('${esc(m.id)}')" class="cursor-pointer bg-white rounded-3xl border border-orange-100 p-3 shadow-sm hover:shadow-md hover:border-warmOrange transition flex flex-col justify-between gap-2 active:scale-[0.98]">
           <div>
-            <div class="h-24 rounded-2xl ${m.type === 'food' ? 'bg-amber-50' : 'bg-creamSoft'} flex items-center justify-center text-4xl mb-2.5">
-              ${m.type === 'food' ? '🍽️' : '🧋'}
+            <div class="h-24 rounded-2xl ${m.type === 'food' ? 'bg-amber-50' : 'bg-creamSoft'} flex items-center justify-center text-4xl mb-2.5 overflow-hidden relative">
+              ${m.image
+                ? `<img src="${esc(m.image)}" alt="${esc(m.name)}" loading="lazy" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" /><span class="hidden">${m.type === 'food' ? '🍽️' : '🧋'}</span>`
+                : `<span>${m.type === 'food' ? '🍽️' : '🧋'}</span>`
+              }
             </div>
             <div class="font-bold text-sm text-espresso leading-snug">${esc(m.name)}</div>
             <div class="text-[11px] text-espressoSoft line-clamp-1 mt-0.5">${esc(m.desc || '')}</div>
@@ -1085,8 +1096,10 @@
           });
         }
         (item.toppings || []).forEach(t => {
-          const st = state.stock.find(s => s.id === t.stockId);
-          if (st) st.qty = Math.max(0, Number((Number(st.qty) - Number(t.qty) * item.qty).toFixed(2)));
+          getToppingRecipe(t).forEach(r => {
+            const st = state.stock.find(s => s.id === r.stockId);
+            if (st) st.qty = Math.max(0, Number((Number(st.qty) - Number(r.qty) * item.qty).toFixed(2)));
+          });
         });
       });
 
@@ -1183,8 +1196,10 @@
           });
         }
         (item.toppings || []).forEach(t => {
-          const st = state.stock.find(s => s.id === t.stockId);
-          if (st) st.qty = Number((Number(st.qty) + Number(t.qty) * item.qty).toFixed(2));
+          getToppingRecipe(t).forEach(r => {
+            const st = state.stock.find(s => s.id === r.stockId);
+            if (st) st.qty = Number((Number(st.qty) + Number(r.qty) * item.qty).toFixed(2));
+          });
         });
       });
       const mem = state.members.find(m => m.phone === b.memberPhone);
@@ -1397,7 +1412,17 @@
         const cat = state.categories.find(c => c.id === m.categoryId);
         return `
           <tr>
-            <td class="px-4 py-3 font-semibold text-espresso">${esc(m.name)}</td>
+            <td class="px-4 py-3 font-semibold text-espresso">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl ${m.type === 'food' ? 'bg-amber-50' : 'bg-creamSoft'} border border-orange-100 flex items-center justify-center overflow-hidden shrink-0 text-lg">
+                  ${m.image
+                    ? `<img src="${esc(m.image)}" alt="${esc(m.name)}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" /><span class="hidden">${m.type === 'food' ? '🍽️' : '🧋'}</span>`
+                    : `<span>${m.type === 'food' ? '🍽️' : '🧋'}</span>`
+                  }
+                </div>
+                <span>${esc(m.name)}</span>
+              </div>
+            </td>
             <td class="px-4 py-3 text-xs">${cat ? esc(cat.name) : '-'}</td>
             <td class="px-4 py-3 text-xs">${m.type === 'food' ? 'อาหาร' : 'เครื่องดื่ม'}</td>
             <td class="px-4 py-3 text-right font-bold">฿${m.price}</td>
@@ -1415,14 +1440,23 @@
       const topWrap = document.getElementById('toppingsListWrap');
       if (topWrap) {
         topWrap.innerHTML = state.toppings.map(t => {
-          const st = state.stock.find(s => s.id === t.stockId);
+          const rec = getToppingRecipe(t);
+          const recText = rec.length
+            ? rec.map(r => {
+                const st = state.stock.find(s => s.id === r.stockId);
+                return st ? `${esc(st.name)} ${r.qty} ${esc(st.unit)}` : '';
+              }).filter(Boolean).join(', ')
+            : 'ยังไม่ผูกสูตร';
           return `
-            <div class="flex items-center justify-between p-3 rounded-2xl bg-cream border border-orange-100 text-xs">
+            <div class="flex flex-col justify-between gap-2 p-3 rounded-2xl bg-cream border border-orange-100 text-xs">
               <div>
                 <div class="font-bold text-espresso">${esc(t.name)} (+฿${t.price})</div>
-                <div class="text-espressoSoft">ตัด: ${st ? `${esc(st.name)} ${t.qty} ${esc(st.unit)}` : '-'}</div>
+                <div class="text-espressoSoft mt-0.5">ตัด: ${recText}</div>
               </div>
-              <button onclick="deleteTopping('${esc(t.id)}')" class="text-rose-500 font-semibold px-2">ลบ</button>
+              <div class="flex items-center justify-end gap-1.5 pt-1 border-t border-orange-100/70">
+                <button onclick="openToppingRecipeModal('${esc(t.id)}')" class="px-2.5 py-1 rounded-lg bg-sky-100 text-pastelCyanDark font-semibold">ผูกสูตร (${rec.length})</button>
+                <button onclick="deleteTopping('${esc(t.id)}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-500 font-semibold">ลบ</button>
+              </div>
             </div>
           `;
         }).join('');
@@ -1490,12 +1524,39 @@
         `<option value="${esc(c.id)}" ${m && m.categoryId === c.id ? 'selected' : ''}>${esc(c.name)}</option>`
       ).join('');
       const vars = m ? (m.variants || []) : ['เย็น'];
+      const currentImg = (m && m.image) ? m.image : '';
+      const isUrlImg = currentImg && !currentImg.startsWith('data:');
       openModal(`
         <div class="flex items-center justify-between">
           <h3 class="font-bold text-lg text-espresso">${isEdit ? 'แก้ไขเมนู' : 'เพิ่มเมนูขายใหม่'}</h3>
           <button onclick="closeModal()" class="text-xl">&times;</button>
         </div>
         <div class="space-y-3 text-sm">
+          <!-- รูปภาพเมนู -->
+          <div class="p-3 rounded-2xl bg-cream border border-orange-100 space-y-2">
+            <div class="flex items-center gap-3">
+              <div id="edMenuImgPreview" class="w-16 h-16 rounded-2xl bg-white border border-dashed border-orange-200 flex items-center justify-center overflow-hidden shrink-0 text-2xl">
+                ${currentImg
+                  ? `<img src="${esc(currentImg)}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='⚠️';" />`
+                  : `<span>${m && m.type === 'food' ? '🍽️' : '🧋'}</span>`
+                }
+              </div>
+              <div class="flex-1 min-w-0 space-y-1.5">
+                <div class="text-xs font-semibold text-espresso">รูปภาพเมนู (ไม่บังคับ)</div>
+                <div class="flex flex-wrap gap-1.5">
+                  <label class="px-2.5 py-1.5 rounded-xl bg-warmOrange text-white text-[11px] font-semibold cursor-pointer hover:bg-warmOrangeDark transition">
+                    อัปโหลดรูป (ย่ออัตโนมัติ)
+                    <input type="file" accept="image/*" class="hidden" onchange="handleMenuImageFile(event)" />
+                  </label>
+                  <button type="button" onclick="clearMenuImage()" class="px-2.5 py-1.5 rounded-xl bg-white border border-orange-200 text-rose-500 text-[11px] font-semibold hover:bg-rose-50">ลบรูป</button>
+                </div>
+              </div>
+            </div>
+            <input id="edMenuImgUrl" type="url" value="${isUrlImg ? esc(currentImg) : ''}" oninput="previewMenuImageUrl()" placeholder="หรือวางลิงก์รูป / ลิงก์แชร์ Google Drive" class="w-full px-3 py-1.5 rounded-xl bg-white border border-orange-200 text-xs focus:outline-none" />
+            <input id="edMenuImgData" type="hidden" value="${esc(currentImg)}" />
+            <div id="edMenuImgHint" class="text-[10px] text-espressoSoft">อัปโหลดจะถูกย่อเป็น 240px (~10 KB) ไม่หนักเครื่อง • ถ้าใช้ Drive ให้เปิดสิทธิ์ "ทุกคนที่มีลิงก์ดูได้"</div>
+          </div>
+
           <div><label class="text-xs text-espressoSoft">ชื่อเมนู</label><input id="edMenuName" type="text" value="${isEdit ? esc(m.name) : ''}" class="w-full mt-1 px-3 py-2 rounded-xl bg-cream border border-orange-200" /></div>
           <div>
             <div class="flex justify-between items-center">
@@ -1528,16 +1589,92 @@
       `);
     }
 
+    // Helper: แปลงลิงก์แชร์ Google Drive ให้แสดงรูปได้โดยตรง
+    function normalizeMenuImageUrl(rawUrl) {
+      const url = (rawUrl || '').trim();
+      if (!url) return '';
+      const driveFileMatch = url.match(/drive\.google\.com\/file\/d\/([^/?#]+)/i) || url.match(/[?&]id=([^&]+)/i);
+      if (url.includes('drive.google.com') && driveFileMatch && driveFileMatch[1]) {
+        return `https://lh3.googleusercontent.com/d/${driveFileMatch[1]}`;
+      }
+      return url;
+    }
+
+    // Helper: ย่อขนาดและบีบอัดรูปที่อัปโหลดเพื่อไม่ให้เปลือง localStorage / CloudSync
+    function handleMenuImageFile(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = 240;
+          let w = img.width;
+          let h = img.height;
+          if (w > h && w > maxSide) {
+            h = Math.round((h * maxSide) / w);
+            w = maxSide;
+          } else if (h >= w && h > maxSide) {
+            w = Math.round((w * maxSide) / h);
+            h = maxSide;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+          document.getElementById('edMenuImgData').value = dataUrl;
+          document.getElementById('edMenuImgUrl').value = '';
+          document.getElementById('edMenuImgPreview').innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover" />`;
+          const kb = Math.round((dataUrl.length * 0.75) / 1024);
+          const hint = document.getElementById('edMenuImgHint');
+          if (hint) hint.textContent = `ย่อรูปเรียบร้อยแล้ว (~${kb} KB) พร้อมบันทึกค่ะ`;
+        };
+        img.onerror = () => showToast('ไฟล์รูปไม่ถูกต้อง ลองเลือกรูปอื่นนะคะ');
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function previewMenuImageUrl() {
+      const raw = document.getElementById('edMenuImgUrl')?.value || '';
+      const normalized = normalizeMenuImageUrl(raw);
+      document.getElementById('edMenuImgData').value = normalized;
+      const prev = document.getElementById('edMenuImgPreview');
+      if (!prev) return;
+      if (normalized) {
+        prev.innerHTML = `<img src="${esc(normalized)}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='⚠️';" />`;
+      } else {
+        const type = document.getElementById('edMenuType')?.value || 'drink';
+        prev.innerHTML = `<span>${type === 'food' ? '🍽️' : '🧋'}</span>`;
+      }
+    }
+
+    function clearMenuImage() {
+      document.getElementById('edMenuImgData').value = '';
+      document.getElementById('edMenuImgUrl').value = '';
+      const type = document.getElementById('edMenuType')?.value || 'drink';
+      const prev = document.getElementById('edMenuImgPreview');
+      if (prev) prev.innerHTML = `<span>${type === 'food' ? '🍽️' : '🧋'}</span>`;
+      const hint = document.getElementById('edMenuImgHint');
+      if (hint) hint.textContent = 'อัปโหลดจะถูกย่อเป็น 240px (~10 KB) ไม่หนักเครื่อง • ถ้าใช้ Drive ให้เปิดสิทธิ์ "ทุกคนที่มีลิงก์ดูได้"';
+    }
+
     function saveMenu(editId) {
       const name = (document.getElementById('edMenuName').value || '').trim();
       if (!name) return showToast('กรุณากรอกชื่อเมนู');
+      const rawImgUrl = document.getElementById('edMenuImgUrl')?.value || '';
+      const imgData = document.getElementById('edMenuImgData')?.value || '';
+      const finalImage = rawImgUrl ? normalizeMenuImageUrl(rawImgUrl) : imgData;
       const data = {
         name,
         categoryId: document.getElementById('edMenuCat').value,
         type: document.getElementById('edMenuType').value,
         price: Number(document.getElementById('edMenuPrice').value || 0),
         variants: Array.from(document.querySelectorAll('input[name="edVar"]:checked')).map(el => el.value),
-        desc: (document.getElementById('edMenuDesc').value || '').trim()
+        desc: (document.getElementById('edMenuDesc').value || '').trim(),
+        image: finalImage
       };
       if (editId) {
         const m = state.menu.find(x => x.id === editId);
@@ -1619,13 +1756,16 @@
       openModal(`
         <div class="flex items-center justify-between"><h3 class="font-bold text-lg">เพิ่มท็อปปิ้งใหม่</h3><button onclick="closeModal()" class="text-xl">&times;</button></div>
         <div class="space-y-3 text-sm">
-          <div><label class="text-xs text-espressoSoft">ชื่อท็อปปิ้ง</label><input id="newTopName" type="text" placeholder="เช่น บุกบราวน์ชูการ์" class="w-full mt-1 px-3 py-2 rounded-xl bg-cream border border-orange-200" /></div>
-          <div><label class="text-xs text-espressoSoft">ราคาบวกเพิ่ม (บาท)</label><input id="newTopPrice" type="number" value="10" class="w-full mt-1 px-3 py-2 rounded-xl bg-cream border border-orange-200" /></div>
-          <div class="grid grid-cols-3 gap-2">
-            <select id="newTopStock" class="col-span-2 px-3 py-2 rounded-xl bg-cream border border-orange-200">
-              ${state.stock.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.unit)})</option>`).join('')}
-            </select>
-            <input id="newTopQty" type="number" value="30" class="px-3 py-2 rounded-xl bg-cream border border-orange-200" />
+          <div><label class="text-xs text-espressoSoft">ชื่อท็อปปิ้ง</label><input id="newTopName" type="text" placeholder="เช่น ครีมชีส, บุกบราวน์ชูการ์" class="w-full mt-1 px-3 py-2 rounded-xl bg-cream border border-orange-200" /></div>
+          <div><label class="text-xs text-espressoSoft">ราคาบวกเพิ่ม (บาท)</label><input id="newTopPrice" type="number" value="15" class="w-full mt-1 px-3 py-2 rounded-xl bg-cream border border-orange-200" /></div>
+          <div>
+            <label class="text-xs text-espressoSoft">วัตถุดิบแรก (เพิ่มหลายอย่างได้หลังบันทึก โดยกด "ผูกสูตร")</label>
+            <div class="grid grid-cols-3 gap-2 mt-1">
+              <select id="newTopStock" class="col-span-2 px-3 py-2 rounded-xl bg-cream border border-orange-200">
+                ${state.stock.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.unit)})</option>`).join('')}
+              </select>
+              <input id="newTopQty" type="number" step="0.1" value="30" class="px-3 py-2 rounded-xl bg-cream border border-orange-200" />
+            </div>
           </div>
           <button onclick="saveNewTopping()" class="w-full py-3 rounded-2xl bg-warmOrange text-white font-semibold">บันทึกท็อปปิ้ง</button>
         </div>
@@ -1635,17 +1775,78 @@
     function saveNewTopping() {
       const name = (document.getElementById('newTopName').value || '').trim();
       if (!name) return showToast('กรุณากรอกชื่อท็อปปิ้ง');
-      state.toppings.push({
+      const stId = document.getElementById('newTopStock').value;
+      const qty = Number(document.getElementById('newTopQty').value || 0);
+      const newTop = {
         id: 't_' + Date.now(),
         name,
         price: Number(document.getElementById('newTopPrice').value || 0),
-        stockId: document.getElementById('newTopStock').value,
-        qty: Number(document.getElementById('newTopQty').value || 0)
-      });
+        recipe: stId && qty > 0 ? [{ stockId: stId, qty }] : []
+      };
+      state.toppings.push(newTop);
       saveState();
       renderMenuManage();
       closeModal();
-      showToast('เพิ่มท็อปปิ้งเรียบร้อยค่ะ');
+      showToast('เพิ่มท็อปปิ้งเรียบร้อยค่ะ กด "ผูกสูตร" เพื่อเพิ่มวัตถุดิบอื่นได้เลย');
+    }
+
+    function openToppingRecipeModal(toppingId) {
+      const t = state.toppings.find(x => x.id === toppingId);
+      if (!t) return;
+      if (!Array.isArray(t.recipe)) {
+        t.recipe = getToppingRecipe(t);
+        delete t.stockId;
+        delete t.qty;
+      }
+      const rows = t.recipe;
+      openModal(`
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-lg text-espresso">ผูกสูตรท็อปปิ้ง: ${esc(t.name)}</h3>
+          <button onclick="closeModal()" class="text-xl">&times;</button>
+        </div>
+        <div class="space-y-2 max-h-52 overflow-y-auto">
+          ${rows.length === 0 ? `<div class="text-xs text-espressoSoft text-center py-4">ยังไม่ได้ผูกวัตถุดิบ</div>` : rows.map((r, idx) => {
+            const st = state.stock.find(s => s.id === r.stockId);
+            return `
+              <div class="flex items-center justify-between p-2.5 rounded-xl bg-cream border border-orange-100 text-xs">
+                <div><strong>${st ? esc(st.name) : '-'}</strong> ${r.qty} ${st ? esc(st.unit) : ''}</div>
+                <button onclick="removeToppingRecipeRow('${esc(t.id)}', ${idx})" class="text-rose-500 font-semibold">ลบ</button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <div class="border-t border-orange-100 pt-3 space-y-2 text-xs">
+          <div class="grid grid-cols-3 gap-2">
+            <select id="topRecStockId" class="col-span-2 px-2.5 py-2 rounded-xl bg-cream border border-orange-200">
+              ${state.stock.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.unit)})</option>`).join('')}
+            </select>
+            <input id="topRecQty" type="number" step="0.1" value="1" class="px-2.5 py-2 rounded-xl bg-cream border border-orange-200" />
+          </div>
+          <button onclick="addToppingRecipeRow('${esc(t.id)}')" class="w-full py-2.5 rounded-xl bg-warmOrange text-white font-semibold">+ เพิ่มวัตถุดิบเข้าท็อปปิ้ง</button>
+        </div>
+      `);
+    }
+
+    function addToppingRecipeRow(toppingId) {
+      const t = state.toppings.find(x => x.id === toppingId);
+      if (!t) return;
+      if (!Array.isArray(t.recipe)) t.recipe = getToppingRecipe(t);
+      const stockId = document.getElementById('topRecStockId').value;
+      const qty = Number(document.getElementById('topRecQty').value || 0);
+      if (!stockId || qty <= 0) return showToast('กรุณาใส่จำนวนมากกว่า 0');
+      t.recipe.push({ stockId, qty });
+      saveState();
+      renderMenuManage();
+      openToppingRecipeModal(toppingId);
+    }
+
+    function removeToppingRecipeRow(toppingId, idx) {
+      const t = state.toppings.find(x => x.id === toppingId);
+      if (!t || !Array.isArray(t.recipe)) return;
+      t.recipe.splice(idx, 1);
+      saveState();
+      renderMenuManage();
+      openToppingRecipeModal(toppingId);
     }
 
     function deleteTopping(id) {
